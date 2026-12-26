@@ -59,6 +59,14 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - env(safe-area-in
 .map span{aspect-ratio:1;background:var(--card);border:1px solid var(--line);font-size:11px;display:grid;place-items:center}
 .good{background:var(--ok)!important;color:var(--card)!important}
 .bad{background:var(--red)!important;color:var(--card)!important}
+/* тільки вертикально: iPhone не дає вебдодатку заборонити поворот, тож повертаємо вміст назад */
+.turn{overflow:hidden;padding:0}
+.turn body{position:fixed;top:50%;left:50%;width:100vh;width:100dvh;height:100vw;overflow-y:auto;padding:var(--pt) 0 var(--pb)}
+.turn main{min-height:100%}
+.turn.ccw{--pt:env(safe-area-inset-left,0px);--pb:env(safe-area-inset-right,0px)}
+.turn.cw{--pt:env(safe-area-inset-right,0px);--pb:env(safe-area-inset-left,0px)}
+.turn.ccw body{transform:translate(-50%,-50%) rotate(-90deg)}
+.turn.cw body{transform:translate(-50%,-50%) rotate(90deg)}
 </style>
 </head>
 <body>
@@ -165,7 +173,7 @@ function result(){
  $('view').innerHTML=`<h2>Результат</h2><div class="score"><p class="good"><b>${good}</b>правильних</p><p class="bad"><b>${bad.length}</b>неправильних</p></div>`
  +(bad.length?`<p>Ось де були помилки:</p><div class="list">${bad.map(z=>`${z.q} = <b>${z.r}</b> <small>(твоя відповідь: ${z.given})</small>`).join('<br>')}</div>`:`<p>Усе правильно! 🎉</p>`)
  +`<button id="next" data-again="1">Ще раз</button>`;
- scrollTo(0,0);
+ scrollTo(0,0);document.body.scrollTop=0;
 }
 function lvlChips(){return `<div class="g" style="grid-template-columns:1fr 1fr"><button data-l="easy" aria-pressed="${lvl==='easy'}">Легші</button><button data-l="hard" aria-pressed="${lvl==='hard'}">Складніші</button></div><p class="hint">${lvl==='easy'?(op==='add'?'Без переходу через десяток':'Без позичання десятка'):(op==='add'?'З переходом через десяток':'З позичанням десятка')}</p>`}
 function askAS(){
@@ -189,6 +197,14 @@ document.onclick=e=>{
  const d=t.dataset;
  if(d.again){round=[];ask()}else if(d.l){lvl=d.l;round=[];prev='';ask()}else if(d.op){open_(d.op)}else if(d.t){tab=d.t;draw()}else if(d.n!==undefined){n=+d.n;streak=0;draw()}
 };
+// телефон боком: розвертаємо вміст так, щоб додаток лишався вертикальним
+const side=matchMedia('(orientation:landscape) and (pointer:coarse) and (max-height:500px)');
+function upright(){
+ const a=window.orientation??(screen.orientation?screen.orientation.angle:90),c=document.documentElement.classList;
+ const cw=a===-90||a===270;
+ c.toggle('turn',side.matches);c.toggle('cw',side.matches&&cw);c.toggle('ccw',side.matches&&!cw);
+}
+upright();addEventListener('resize',upright);addEventListener('orientationchange',upright);
 menu();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
