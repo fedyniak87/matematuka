@@ -33,6 +33,10 @@ button[aria-pressed=true]{background:var(--ink);color:var(--card)}
 .ans input.good{border-color:var(--ok)}
 .ans input.bad{border-color:var(--red)}
 .ans #chk{font-size:26px;padding:14px;background:var(--ink);color:var(--card)}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.score p{margin:0;padding:14px 4px;border-radius:12px}
+.score b{display:block;font-size:48px}
+.list small{font-size:15px;opacity:.75}
 .q{font-size:64px;font-weight:700;margin:32px 0 12px}
 .list{background:var(--card);border-radius:12px;padding:12px;line-height:1.9;font-size:24px}
 .map{grid-template-columns:repeat(10,1fr);gap:3px}
@@ -53,6 +57,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--card)}
 <div id="view"></div>
 </main>
 <script>
+const TOTAL=20;let round=[];
 let tab='learn',op=null,lvl='easy',n=2,streak=0,prev='',s={},sound=true,ac;
 try{s=JSON.parse(localStorage.getItem('mt'))||{};sound=localStorage.getItem('mtsound')!=='off'}catch(e){}
 function tone(f,t0,d,type,vol){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+t0;
@@ -101,6 +106,7 @@ function menu(){
 }
 function open_(k){op=k;tab=(k==='add'||k==='sub')?'play':'learn';n=2;streak=0;prev='';$('title').textContent=OPS[k].name;$('menu').hidden=true;$('tabs').hidden=false;$('home').hidden=false;draw()}
 function draw(){
+ round=[];
  document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
  const v=$('view'),o=OPS[op];
  $('tabs').hidden=isAS();
@@ -111,22 +117,22 @@ function draw(){
 }
 function form(head,x,y,r,done){
  const o=OPS[op];
- $('view').innerHTML=head+`<div class="q">${x} ${o.sign} ${y} =</div><p id="msg" aria-live="polite">Правильних поспіль: ${streak}</p>
+ $('view').innerHTML=head+`<div class="q">${x} ${o.sign} ${y} =</div><p id="msg" aria-live="polite">Приклад ${round.length+1} з ${TOTAL}</p>
  <form id="f" class="ans" autocomplete="off"><input id="inp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" aria-label="Твоя відповідь" enterkeyhint="done"><button id="chk" type="submit">Перевірити</button></form>`;
  const inp=$('inp');
  inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,3)});
  setTimeout(()=>inp.focus(),50);
  $('f').onsubmit=e=>{
   e.preventDefault();
-  if(inp.value==='')return;
+  if(inp.disabled||inp.value==='')return;
   const ok=+inp.value===r;
   inp.disabled=true;$('chk').hidden=true;
   inp.classList.add(ok?'good':'bad');
-  streak=ok?streak+1:0;
+  round.push({q:`${x} ${o.sign} ${y}`,given:+inp.value,r,ok});
   done(ok);
   play(ok);
-  $('msg').textContent=ok?'Правильно! ⭐':`${x} ${o.sign} ${y} = ${r}. Запам’ятай і тисни «Далі».`;
-  const nx=document.createElement('button');nx.id='next';nx.textContent='Далі →';nx.setAttribute('aria-label','Наступне питання');nx.onclick=ask;
+  $('msg').textContent=ok?'Правильно! ⭐':`${x} ${o.sign} ${y} = ${r}. Запам’ятай і тисни далі.`;
+  const nx=document.createElement('button');nx.id='next';const last=round.length===TOTAL;nx.textContent=last?'Результат →':'Далі →';nx.onclick=last?result:ask;
   $('view').appendChild(nx);nx.focus();
  };
 }
@@ -138,11 +144,17 @@ function ask(){
  const [a,b]=pool[Math.random()*pool.length|0],[x,y]=pair(a,b),k=keyOf(a,b);prev=k;
  form(chips(true),x,y,o.f(x,y),ok=>{s[k]=ok?Math.max(s[k]||0,0)+1:0;try{localStorage.setItem('mt',JSON.stringify(s))}catch(e){}});
 }
+function result(){
+ const good=round.filter(z=>z.ok).length,bad=round.filter(z=>!z.ok);
+ $('view').innerHTML=`<h2>Результат</h2><div class="score"><p class="good"><b>${good}</b>правильних</p><p class="bad"><b>${bad.length}</b>неправильних</p></div>`
+ +(bad.length?`<p>Ось де були помилки:</p><div class="list">${bad.map(z=>`${z.q} = <b>${z.r}</b> <small>(твоя відповідь: ${z.given})</small>`).join('<br>')}</div>`:`<p>Усе правильно! 🎉</p>`)
+ +`<button id="next" data-again="1">Ще раз</button>`;
+ scrollTo(0,0);
+}
 function lvlChips(){return `<div class="g" style="grid-template-columns:1fr 1fr"><button data-l="easy" aria-pressed="${lvl==='easy'}">Легші</button><button data-l="hard" aria-pressed="${lvl==='hard'}">Складніші</button></div><p class="hint">${lvl==='easy'?(op==='add'?'Без переходу через десяток':'Без позичання десятка'):(op==='add'?'З переходом через десяток':'З позичанням десятка')}</p>`}
 function askAS(){
  const o=OPS[op];let x,y,r,tries=0;
- do{[x,y,r]=genAS();tries++}while(x+o.sign+y===prev&&tries<20);
- prev=x+o.sign+y;
+ do{[x,y,r]=genAS();tries++}while(round.some(z=>z.q===`${x} ${o.sign} ${y}`)&&tries<50);
  form(lvlChips(),x,y,r,()=>{});
 }
 function sndBtn(){$('snd').textContent=sound?'🔊':'🔇';$('snd').setAttribute('aria-pressed',sound)}
@@ -152,7 +164,7 @@ document.onclick=e=>{
  if(t.id==='snd'){sound=!sound;try{localStorage.setItem('mtsound',sound?'on':'off')}catch(err){}sndBtn();play(true);return}
  if(t.id==='home'){menu();return}
  const d=t.dataset;
- if(d.l){lvl=d.l;streak=0;prev='';ask()}else if(d.op){open_(d.op)}else if(d.t){tab=d.t;draw()}else if(d.n!==undefined){n=+d.n;streak=0;draw()}
+ if(d.again){round=[];ask()}else if(d.l){lvl=d.l;round=[];prev='';ask()}else if(d.op){open_(d.op)}else if(d.t){tab=d.t;draw()}else if(d.n!==undefined){n=+d.n;streak=0;draw()}
 };
 menu();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
