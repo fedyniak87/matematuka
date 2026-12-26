@@ -36,6 +36,13 @@ button[aria-pressed=true]{background:var(--ink);color:var(--card)}
 #pad button{font-size:30px;font-weight:600;padding:0;height:52px;user-select:none;-webkit-user-select:none}
 #pad #chk{background:var(--ok);border-color:var(--ok);color:var(--card)}
 button{touch-action:manipulation}
+/* поле відповіді й цифри притиснуті до низу екрана */
+body{min-height:0}
+main{display:flex;flex-direction:column;min-height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+#view{flex:1;display:flex;flex-direction:column}
+.ans{margin-top:auto!important;margin-bottom:0!important}
+.padbox{position:relative}
+.padbox #next{position:absolute;left:0;right:0;bottom:0;width:100%;margin:0}
 .chips{gap:6px}
 .chips button{padding:6px 2px}
 #tabs button{padding:8px 4px}
@@ -45,7 +52,7 @@ button{touch-action:manipulation}
 .score p{margin:0;padding:14px 4px;border-radius:12px}
 .score b{display:block;font-size:48px}
 .list small{font-size:15px;opacity:.75}
-.q{font-size:56px;font-weight:700;margin:12px 0 0}
+.q{color:#1f5fd0;line-height:1.1;font-size:68px;font-weight:800;margin:12px 0 0}
 #msg{margin:6px 0}
 .list{background:var(--card);border-radius:12px;padding:12px;line-height:1.9;font-size:24px}
 .map{grid-template-columns:repeat(10,1fr);gap:3px}
@@ -128,21 +135,21 @@ function form(head,x,y,r,done){
  const o=OPS[op];
  $('view').innerHTML=head+`<div class="q">${x} ${o.sign} ${y} =</div><p id="msg" aria-live="polite">Приклад ${round.length+1} з ${TOTAL}</p>
  <form id="f" class="ans" autocomplete="off"><input id="inp" type="text" inputmode="none" readonly tabindex="-1" placeholder="?" aria-label="Твоя відповідь">
- <div id="pad">${[1,2,3,4,5,6,7,8,9,'⌫',0].map(k=>`<button type="button" data-k="${k}"${k==='⌫'?' aria-label="Стерти"':''}>${k}</button>`).join('')}<button id="chk" type="submit" aria-label="Перевірити">✓</button></div></form>`;
+ <div class="padbox"><div id="pad">${[1,2,3,4,5,6,7,8,9,'⌫',0].map(k=>`<button type="button" data-k="${k}"${k==='⌫'?' aria-label="Стерти"':''}>${k}</button>`).join('')}<button id="chk" type="submit" aria-label="Перевірити">✓</button></div></div></form>`;
  const inp=$('inp');
  $('pad').onclick=e=>{const k=e.target.dataset.k;if(k===undefined||inp.disabled)return;inp.value=k==='⌫'?inp.value.slice(0,-1):(inp.value+k).slice(0,3)};
  $('f').onsubmit=e=>{
   e.preventDefault();
   if(inp.disabled||inp.value==='')return;
   const ok=+inp.value===r;
-  inp.disabled=true;$('pad').hidden=true;
+  inp.disabled=true;$('pad').style.visibility='hidden';
   inp.classList.add(ok?'good':'bad');
   round.push({q:`${x} ${o.sign} ${y}`,given:+inp.value,r,ok});
   done(ok);
   play(ok);
   $('msg').textContent=ok?'Правильно! ⭐':`${x} ${o.sign} ${y} = ${r}. Запам’ятай і тисни далі.`;
   const nx=document.createElement('button');nx.id='next';const last=round.length===TOTAL;nx.textContent=last?'Результат →':'Далі →';nx.onclick=last?result:ask;
-  $('view').appendChild(nx);nx.focus();
+  document.querySelector('.padbox').appendChild(nx);nx.focus({preventScroll:true});
  };
 }
 function ask(){
