@@ -22,9 +22,9 @@ button{font:inherit;color:inherit;background:var(--card);border:2px solid var(--
 button[aria-pressed=true]{background:var(--ink);color:var(--card)}
 .g{display:grid;gap:8px;margin:12px 0}
 #next{display:block;margin:16px 0 0 auto;font-size:28px;padding:14px 28px;background:var(--ink);color:var(--card)}
-.menu{grid-template-columns:1fr 1fr;margin-top:24px}
-.menu button{padding:28px 6px;font-size:22px}
-.menu b{display:block;font-size:48px;line-height:1.1;margin-bottom:6px}
+.menu{gap:14px;margin-top:24px}
+.menu button{display:flex;align-items:center;gap:20px;padding:18px 28px;font-size:26px;text-align:left}
+.menu b{width:40px;text-align:center;font-size:48px;line-height:1.1}
 #home{position:fixed;top:10px;left:10px;padding:8px 12px;font-size:16px}
 #snd{position:fixed;top:10px;right:10px;padding:8px 12px}
 .hint{font-size:15px;margin:-4px 0 0;opacity:.75}
@@ -125,7 +125,8 @@ function pair(a,b){return op==='sub'?[a+b,b]:op==='div'?[a*b,b]:[a,b]}
 const chips=all=>`<div class="g chips" style="grid-template-columns:repeat(${all?6:5},1fr)">${(all?[0,...ten]:ten).map(i=>`<button data-n="${i}" aria-pressed="${i===n}">${i||'Усі'}</button>`).join('')}</div>`;
 function menu(){
  op=null;$('title').innerHTML='Математика<br>для Катрусі';$('menu').hidden=false;$('tabs').hidden=true;$('home').hidden=true;
- $('menu').innerHTML=Object.entries(OPS).map(([k,o])=>`<button data-op="${k}"><b>${o.sign}</b>${o.name}</button>`).join('');
+ // ділення поки приховане з меню
+ $('menu').innerHTML=Object.entries(OPS).filter(([k])=>k!=='div').map(([k,o])=>`<button data-op="${k}"><b>${o.sign}</b>${o.name}</button>`).join('');
  $('view').innerHTML='';
 }
 function open_(k){op=k;tab=(k==='add'||k==='sub')?'play':'learn';n=2;streak=0;prev='';$('title').textContent=OPS[k].name;$('menu').hidden=true;$('tabs').hidden=false;$('home').hidden=false;draw()}
