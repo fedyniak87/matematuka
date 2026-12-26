@@ -64,7 +64,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - env(safe-area-in
 <body>
 <main>
 <button id="home" hidden>← Головна</button>
-<h1 id="title">Математика</h1>
+<h1 id="title">Математика<br>для Катрусі</h1>
 <div id="menu" class="g menu"></div>
 <nav id="tabs" class="g" style="grid-template-columns:repeat(3,1fr)" hidden>
 <button data-t="learn">Вивчати</button><button data-t="play">Тренування</button><button data-t="stats">Прогрес</button>
@@ -116,7 +116,7 @@ const keyOf=(a,b)=>OPS[op].key+a+'x'+b;
 function pair(a,b){return op==='sub'?[a+b,b]:op==='div'?[a*b,b]:[a,b]}
 const chips=all=>`<div class="g chips" style="grid-template-columns:repeat(${all?6:5},1fr)">${(all?[0,...ten]:ten).map(i=>`<button data-n="${i}" aria-pressed="${i===n}">${i||'Усі'}</button>`).join('')}</div>`;
 function menu(){
- op=null;$('title').textContent='Математика';$('menu').hidden=false;$('tabs').hidden=true;$('home').hidden=true;
+ op=null;$('title').innerHTML='Математика<br>для Катрусі';$('menu').hidden=false;$('tabs').hidden=true;$('home').hidden=true;
  $('menu').innerHTML=Object.entries(OPS).map(([k,o])=>`<button data-op="${k}"><b>${o.sign}</b>${o.name}</button>`).join('');
  $('view').innerHTML='';
 }
