@@ -55,8 +55,6 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - env(safe-area-in
 .q{color:#1f5fd0;line-height:1.1;font-size:68px;font-weight:800;margin:12px 0 0}
 #msg{margin:6px 0}
 .list{background:var(--card);border-radius:12px;padding:12px;line-height:1.9;font-size:24px}
-.map{grid-template-columns:repeat(10,1fr);gap:3px}
-.map span{aspect-ratio:1;background:var(--card);border:1px solid var(--line);font-size:11px;display:grid;place-items:center}
 .good{background:var(--ok)!important;color:var(--card)!important}
 .bad{background:var(--red)!important;color:var(--card)!important}
 /* тільки вертикально: iPhone не дає вебдодатку заборонити поворот, тож повертаємо вміст назад */
@@ -74,8 +72,8 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - env(safe-area-in
 <button id="home" hidden>← Головна</button>
 <h1 id="title">Математика<br>для Катрусі</h1>
 <div id="menu" class="g menu"></div>
-<nav id="tabs" class="g" style="grid-template-columns:repeat(3,1fr)" hidden>
-<button data-t="learn">Вивчати</button><button data-t="play">Тренування</button><button data-t="stats">Прогрес</button>
+<nav id="tabs" class="g" style="grid-template-columns:1fr 1fr" hidden>
+<button data-t="learn">Вивчати</button><button data-t="play">Тренування</button>
 </nav>
 <button id="snd" aria-label="Звук"></button>
 <div id="view"></div>
@@ -137,7 +135,6 @@ function draw(){
  $('tabs').hidden=isAS();
  if(isAS()){ask();return}
  if(tab==='learn'){if(!n)n=2;v.innerHTML=chips()+`<div class="list">${ten.map(i=>{const [x,y]=pair(n,i);return`${x} ${o.sign} ${y} = <b>${o.f(x,y)}</b>`}).join('<br>')}</div>`}
- else if(tab==='stats'){v.innerHTML=`<p>Зелені приклади вже виходять, червоні варто повторити.</p><div class="g map">${ten.flatMap(a=>ten.map(b=>{const x=s[keyOf(a,b)],[p,q]=pair(a,b);return`<span class="${x===undefined?'':x>0?'good':'bad'}">${o.f(p,q)}</span>`})).join('')}</div>`}
  else ask();
 }
 function form(head,x,y,r,done){
