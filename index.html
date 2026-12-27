@@ -252,7 +252,7 @@ function award(){
  if(!bag.length){bag=AWARDS.map((_,i)=>i).sort(()=>Math.random()-.5);if(bag[bag.length-1]===st.last)bag.reverse()}
  const i=bag.pop(),c=((st.c??rnd(0,5))+rnd(1,5))%6,b=((st.b??rnd(0,3))+rnd(1,3))%4;
  try{localStorage.setItem('mtaward',JSON.stringify({bag,last:i,c,b}))}catch(e){}
- const a={i,c,b,op,d:Date.now()};wins.push(a);keep();
+ const a={i,c,b,op,d:Date.now()};if(op==='mul')a.n=n;wins.push(a);keep();
  return card(a);
 }
 // зібрані грамоти
@@ -266,13 +266,15 @@ if(!Array.isArray(wins)){
 wins=wins.filter(a=>a&&AWARDS[a.i]);
 function keep(){try{localStorage.setItem('mtwins',JSON.stringify(wins))}catch(e){}}
 const day=(d,month)=>new Date(d).toLocaleDateString('uk-UA',{day:'numeric',month,year:'numeric'});
+// для множення вказуємо число: «Множення на 7» або «Множення, усі числа»
+const part=a=>OPS[a.op].name+(a.n===undefined?'':a.n?' на '+a.n:', усі числа');
 function card(a){const [pic,name,text]=AWARDS[a.i];
- return `<section class="award f${a.b}" style="--c:${INKS[a.c]}"><div class="in"><p class="pic" aria-hidden="true">${pic}</p><p class="kind">Грамота для Катрусі</p><h2>${name}</h2><p>${text}</p><p class="sum">${a.op?OPS[a.op].name+': ':''}${TOTAL} з ${TOTAL}</p>${a.d?`<p class="date">${day(a.d,'long')}</p>`:''}</div></section>`}
+ return `<section class="award f${a.b}" style="--c:${INKS[a.c]}"><div class="in"><p class="pic" aria-hidden="true">${pic}</p><p class="kind">Грамота для Катрусі</p><h2>${name}</h2><p>${text}</p><p class="sum">${a.op?part(a)+': ':''}${TOTAL} з ${TOTAL}</p>${a.d?`<p class="date">${day(a.d,'long')}</p>`:''}</div></section>`}
 let achTop=0;
 function achList(){
  const k=wins.length,w=k%10===1&&k%100!==11?'грамота':k%10>=2&&k%10<=4&&(k%100<12||k%100>14)?'грамоти':'грамот';
  $('achv').dataset.one='';
- $('achv').innerHTML=k?`<p>${k} ${w}</p><div class="mini">${wins.map((a,x)=>`<button data-w="${x}" style="--c:${INKS[a.c]}"><i aria-hidden="true">${AWARDS[a.i][0]}</i><b>${AWARDS[a.i][1]}</b>${a.op?`<small>${OPS[a.op].name}</small>`:''}${a.d?`<small>${day(a.d,'numeric')}</small>`:''}</button>`).reverse().join('')}</div>`
+ $('achv').innerHTML=k?`<p>${k} ${w}</p><div class="mini">${wins.map((a,x)=>`<button data-w="${x}" style="--c:${INKS[a.c]}"><i aria-hidden="true">${AWARDS[a.i][0]}</i><b>${AWARDS[a.i][1]}</b>${a.op?`<small>${part(a)}</small>`:''}${a.d?`<small>${day(a.d,'numeric')}</small>`:''}</button>`).reverse().join('')}</div>`
   :`<p class="none"><i aria-hidden="true">🏅</i>Тут будуть твої грамоти.<br>Розв’яжи ${TOTAL} прикладів без помилок і отримай першу!</p>`;
  $('achv').scrollTop=achTop;
 }
