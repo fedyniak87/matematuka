@@ -171,7 +171,7 @@ const OPS={
  add:{sign:'+',name:'Додавання',f:(a,b)=>a+b,key:'a'},
  sub:{sign:'−',name:'Віднімання',f:(a,b)=>a-b,key:'s'},
  mul:{sign:'×',name:'Множення',f:(a,b)=>a*b,key:''},
- div:{sign:'÷',name:'Ділення',f:(a,b)=>a/b,key:'d'}
+ div:{sign:'÷',name:'Ділення',f:(a,b)=>a/b,key:'q'}
 };
 const rnd=(lo,hi)=>lo+Math.floor(Math.random()*(hi-lo+1));
 const isAS=()=>op==='add'||op==='sub';
@@ -194,12 +194,12 @@ function genAS(){
  return op==='add'?[34,25,59]:[59,24,35];
 }
 const keyOf=(a,b)=>OPS[op].key+a+'x'+b;
-function pair(a,b){return op==='sub'?[a+b,b]:op==='div'?[a*b,b]:[a,b]}
+// ділення: стовпчик числа a — це a÷a=1, 2a÷a=2 … 10a÷a=10
+function pair(a,b){return op==='sub'?[a+b,b]:op==='div'?[a*b,a]:[a,b]}
 const chips=all=>`<div class="g chips" style="grid-template-columns:repeat(${all?6:5},1fr)">${(all?[0,...ten]:ten).map(i=>`<button data-n="${i}" aria-pressed="${i===n}">${i||'Усі'}</button>`).join('')}</div>`;
 function menu(){
  op=null;$('title').innerHTML='Математика<br>для Катрусі';$('menu').hidden=false;$('tabs').hidden=true;$('home').hidden=true;
- // ділення поки приховане з меню
- $('menu').innerHTML=Object.entries(OPS).filter(([k])=>k!=='div').map(([k,o])=>`<button data-op="${k}"><b>${o.sign}</b>${o.name}</button>`).join('');
+ $('menu').innerHTML=Object.entries(OPS).map(([k,o])=>`<button data-op="${k}"><b>${o.sign}</b>${o.name}</button>`).join('');
  $('view').innerHTML='';
 }
 function open_(k){op=k;tab=(k==='add'||k==='sub')?'play':'learn';n=2;streak=0;prev='';$('title').textContent=OPS[k].name;$('menu').hidden=true;$('tabs').hidden=false;$('home').hidden=false;draw()}
@@ -262,7 +262,7 @@ function award(){
  if(!bag.length){bag=AWARDS.map((_,i)=>i).sort(()=>Math.random()-.5);if(bag[bag.length-1]===st.last)bag.reverse()}
  const i=bag.pop(),c=((st.c??rnd(0,5))+rnd(1,5))%6,b=((st.b??rnd(0,3))+rnd(1,3))%4;
  try{localStorage.setItem('mtaward',JSON.stringify({bag,last:i,c,b}))}catch(e){}
- const a={i,c,b,op,d:Date.now()};if(op==='mul')a.n=n;wins.push(a);keep();
+ const a={i,c,b,op,d:Date.now()};if(!isAS())a.n=n;wins.push(a);keep();
  return card(a);
 }
 // зібрані грамоти
@@ -276,7 +276,7 @@ if(!Array.isArray(wins)){
 wins=wins.filter(a=>a&&AWARDS[a.i]);
 function keep(){try{localStorage.setItem('mtwins',JSON.stringify(wins))}catch(e){}}
 const day=(d,month)=>new Date(d).toLocaleDateString('uk-UA',{day:'numeric',month,year:'numeric'});
-// для множення вказуємо число: «Множення на 7» або «Множення, усі числа»
+// для множення й ділення вказуємо число: «Ділення на 7» або «Ділення, усі числа»
 const part=a=>OPS[a.op].name+(a.n===undefined?'':a.n?' на '+a.n:', усі числа');
 function card(a){const [pic,name,text]=AWARDS[a.i];
  return `<section class="award f${a.b}" style="--c:${INKS[a.c]}"><div class="in"><p class="pic" aria-hidden="true">${pic}</p><p class="kind">Грамота для Катрусі</p><h2>${name}</h2><p>${text}</p><p class="sum">${a.op?part(a)+': ':''}${TOTAL} з ${TOTAL}</p>${a.d?`<p class="date">${day(a.d,'long')}</p>`:''}</div></section>`}
