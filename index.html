@@ -66,6 +66,21 @@ main>*{flex-shrink:0}
 #view{flex:1 1 0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none}
 #view>*{flex-shrink:0}
 @media (max-height:700px){main{padding:10px 16px}.menu~#view .list{line-height:1.55;font-size:22px;padding:8px}#tabs{margin:4px 0}h1{margin:8px 0}.q,.ans input{font-size:50px}#pad button{height:44px}}
+.award{margin:auto 0;padding:7px;border-radius:16px;background:var(--c);animation:pop .45s ease-out}
+.award .in{background:#fffdf6;border-radius:10px;padding:16px 14px;border:4px double var(--c)}
+.award.f1 .in{border:4px dotted var(--c)}
+.award.f2{background:repeating-linear-gradient(45deg,var(--c) 0 10px,#ffd76a 10px 20px)}
+.award.f3{background:#ffd76a}
+.award.f3 .in{border:3px dashed var(--c)}
+.award p,.award h2{margin:0}
+.award .pic{font-size:76px;line-height:1.15}
+.award .kind{font-size:17px;margin-top:4px}
+.award h2{font-size:31px;line-height:1.15;color:var(--c);margin:4px 0 10px;text-wrap:balance}
+.award .sum{display:inline-block;margin:14px 0 8px;padding:6px 16px;border-radius:99px;background:var(--c);color:#fff;font-weight:700}
+.award .date{font-size:15px}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+@media(prefers-reduced-motion:reduce){.award{animation:none}}
+@media (max-height:700px){.award .pic{font-size:56px}.award h2{font-size:27px}.award .in{padding:10px}}
 /* тільки вертикально: iPhone не дає вебдодатку заборонити поворот, тож повертаємо вміст назад */
 .turn{overflow:hidden;padding:0}
 .turn body{position:fixed;top:50%;left:50%;width:100vh;width:100dvh;height:100vw;padding:var(--pt) 0 var(--pb)}
@@ -91,15 +106,37 @@ main>*{flex-shrink:0}
 const TOTAL=20;let round=[];
 let tab='learn',op=null,lvl='easy',n=2,streak=0,prev='',s={},sound=true,ac;
 try{s=JSON.parse(localStorage.getItem('mt'))||{};sound=localStorage.getItem('mtsound')!=='off'}catch(e){}
-function tone(f,t0,d,type,vol){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+t0;
- o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
- o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+0.05)}
-function play(ok){if(!sound)return;try{
- if(!ac||ac.state==='closed')ac=new(window.AudioContext||window.webkitAudioContext)();
- const go=()=>{if(ok){tone(880,0,0.5,'sine',0.25);tone(1318,0.14,0.8,'sine',0.22)}else{tone(196,0,0.45,'triangle',0.28);tone(147,0.12,0.5,'triangle',0.22)}};
- // iPhone може «приспати» звук (suspended або interrupted): спершу будимо
- if(ac.state==='running')go();else ac.resume().then(go).catch(()=>{});
+// Звук: готові WAV-файли, створені в пам'яті, і щоразу новий програвач.
+// Web Audio на iPhone мовчить у беззвучному режимі й «засинає» після згортання, тому він лише запасний.
+const NOTES={
+ ok:[[880,0,.5,'sine',.25],[1318,.14,.8,'sine',.22]],
+ no:[[196,0,.45,'triangle',.45],[147,.12,.5,'triangle',.38]],
+ win:[[523,0,.35,'sine',.22],[659,.14,.35,'sine',.22],[784,.28,.35,'sine',.22],[1047,.42,1,'sine',.26],[1319,.42,1,'sine',.14]]
+},urls={};let player;
+function wav(notes){
+ const R=22050,N=Math.ceil(R*(Math.max(...notes.map(z=>z[1]+z[2]))+.05)),d=new DataView(new ArrayBuffer(44+N*2));
+ const w=(o,t)=>[...t].forEach((c,i)=>d.setUint8(o+i,c.charCodeAt(0)));
+ w(0,'RIFF');d.setUint32(4,36+N*2,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);
+ d.setUint32(24,R,true);d.setUint32(28,R*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,N*2,true);
+ for(let i=0;i<N;i++){let v=0;const t=i/R;
+  for(const [f,t0,len,type,vol] of notes){const x=t-t0;if(x<0||x>len)continue;
+   const e=x<.02?x/.02:Math.pow(.001,(x-.02)/(len-.02)),q=Math.sin(2*Math.PI*f*x);
+   v+=vol*e*(type==='sine'?q:Math.asin(q)*2/Math.PI)}
+  d.setInt16(44+i*2,Math.max(-1,Math.min(1,v*1.6))*32767,true)}
+ return URL.createObjectURL(new Blob([d.buffer],{type:'audio/wav'}))}
+function spare(notes){try{
+ if(ac)ac.close().catch(()=>{});
+ ac=new(window.AudioContext||window.webkitAudioContext)();
+ ac.resume().then(()=>notes.forEach(([f,t0,len,type,vol])=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+t0;
+  o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+len+.05)})).catch(()=>{});
 }catch(e){}}
+function play(k){if(!sound)return;
+ try{
+  if(player)player.pause();
+  player=new Audio(urls[k]||(urls[k]=wav(NOTES[k])));
+  const p=player.play();if(p)p.catch(e=>{if(e.name!=='AbortError')spare(NOTES[k])});
+ }catch(e){spare(NOTES[k])}}
 const $=id=>document.getElementById(id), ten=[1,2,3,4,5,6,7,8,9,10];
 const OPS={
  add:{sign:'+',name:'Додавання',f:(a,b)=>a+b,key:'a'},
@@ -161,7 +198,7 @@ function form(head,x,y,r,done){
   inp.classList.add(ok?'good':'bad');
   round.push({q:`${x} ${o.sign} ${y}`,given:+inp.value,r,ok});
   done(ok);
-  play(ok);
+  play(ok?'ok':'no');
   $('msg').textContent=ok?'Правильно! ⭐':`${x} ${o.sign} ${y} = ${r}`;$('msg').classList.toggle('fix',!ok);
   const nx=document.createElement('button');nx.id='next';const last=round.length===TOTAL;nx.textContent=last?'Результат →':'Далі →';nx.onclick=last?result:ask;
   document.querySelector('.padbox').appendChild(nx);nx.focus({preventScroll:true});
@@ -175,10 +212,35 @@ function ask(){
  const [a,b]=pool[Math.random()*pool.length|0],[x,y]=pair(a,b),k=keyOf(a,b);prev=k;
  form(chips(true),x,y,o.f(x,y),ok=>{s[k]=ok?Math.max(s[k]||0,0)+1:0;try{localStorage.setItem('mt',JSON.stringify(s))}catch(e){}});
 }
+// грамоти: йдуть у випадковому порядку й не повторюються, доки не покажуться всі
+const AWARDS=[
+ ['🏆','Чемпіонка','Двадцять прикладів і жодної помилки!'],['🦉','Мудра сова','Ти рахуєш мудро й уважно!'],
+ ['🚀','Космічний результат','Ти злетіла вище за всі зірки!'],['🦊','Кмітлива лисичка','Жоден приклад тебе не перехитрив!'],
+ ['👑','Королева чисел','Усі числа тебе слухаються!'],['🦄','Справжнє диво','Такий результат буває не щодня!'],
+ ['🌈','Яскрава перемога','Усі приклади засяяли правильно!'],['🐬','Швидка думка','Ти пропливла всі приклади без помилок!'],
+ ['🦁','Сміливе серце','Ти не злякалася жодного прикладу!'],['🌻','Сонячна розумниця','Від твоїх відповідей стало світліше!'],
+ ['🐝','Працьовита бджілка','Твоя старанність дала результат!'],['💎','Діамантова точність','Кожна відповідь чиста, як діамант!'],
+ ['🎯','Влучно в ціль','Двадцять із двадцяти, просто в яблучко!'],['🦋','Легко й красиво','Приклади тобі даються чудово!'],
+ ['🐼','Спокій і увага','Ти не поспішала й усе зробила правильно!'],['🎨','Майстриня рахунку','Твоя робота варта виставки!'],
+ ['⭐','Зірка математики','Сьогодні ти сяєш найяскравіше!'],['🐿️','Спритна білочка','Ти зібрала всі правильні відповіді!'],
+ ['🎈','Свято без помилок','Час радіти, ти чудово впоралась!'],['🏔️','Підкорена вершина','Ти дійшла до самого верху!'],
+ ['🐢','Крок за кроком','Уважність привела тебе до перемоги!'],['🎻','Чиста гармонія','Жодної фальшивої відповіді!'],
+ ['🧩','Усе склалося','Кожне число стало на своє місце!'],['🍀','Не удача, а знання','Ти справді добре це вмієш!']
+],INKS=['#b8480f','#1f5fd0','#1f7a4c','#8a3ab0','#b3245c','#0d7280'];
+function award(){
+ let st={};try{st=JSON.parse(localStorage.getItem('mtaward'))||{}}catch(e){}
+ let bag=(st.bag||[]).filter(i=>AWARDS[i]);
+ if(!bag.length){bag=AWARDS.map((_,i)=>i).sort(()=>Math.random()-.5);if(bag[bag.length-1]===st.last)bag.reverse()}
+ const i=bag.pop(),c=((st.c??rnd(0,5))+rnd(1,5))%6,b=((st.b??rnd(0,3))+rnd(1,3))%4;
+ try{localStorage.setItem('mtaward',JSON.stringify({bag,last:i,c,b}))}catch(e){}
+ const [pic,name,text]=AWARDS[i],date=new Date().toLocaleDateString('uk-UA',{day:'numeric',month:'long',year:'numeric'});
+ return `<section class="award f${b}" style="--c:${INKS[c]}"><div class="in"><p class="pic" aria-hidden="true">${pic}</p><p class="kind">Грамота для Катрусі</p><h2>${name}</h2><p>${text}</p><p class="sum">${OPS[op].name}: ${round.length} з ${TOTAL}</p><p class="date">${date}</p></div></section>`;
+}
 function result(){
  const good=round.filter(z=>z.ok).length,bad=round.filter(z=>!z.ok);
+ if(good===TOTAL){$('view').innerHTML=award()+`<button id="next" data-again="1">Ще раз</button>`;$('view').scrollTop=0;play('win');return}
  $('view').innerHTML=`<h2>Результат</h2><div class="score"><p class="good"><b>${good}</b>правильних</p><p class="bad"><b>${bad.length}</b>неправильних</p></div>`
- +(bad.length?`<p>Ось де були помилки:</p><div class="list">${bad.map(z=>`${z.q} = <b>${z.r}</b> <small>(твоя відповідь: ${z.given})</small>`).join('<br>')}</div>`:`<p>Усе правильно! 🎉</p>`)
+ +(bad.length?`<p>Ось де були помилки:</p><div class="list">${bad.map(z=>`${z.q} = <b>${z.r}</b> <small>(твоя відповідь: ${z.given})</small>`).join('<br>')}</div>`:'')
  +`<button id="next" data-again="1">Ще раз</button>`;
  $('view').scrollTop=0;
 }
@@ -199,7 +261,7 @@ function sndBtn(){$('snd').textContent=sound?'🔊':'🔇';$('snd').setAttribute
 sndBtn();
 document.onclick=e=>{
  const t=e.target.closest('button');if(!t)return;
- if(t.id==='snd'){sound=!sound;try{localStorage.setItem('mtsound',sound?'on':'off')}catch(err){}sndBtn();play(true);return}
+ if(t.id==='snd'){sound=!sound;try{localStorage.setItem('mtsound',sound?'on':'off')}catch(err){}if(!sound&&player)player.pause();sndBtn();play('ok');return}
  if(t.id==='home'){menu();return}
  const d=t.dataset;
  if(d.again){round=[];ask()}else if(d.l){lvl=d.l;round=[];prev='';ask()}else if(d.op){open_(d.op)}else if(d.t){tab=d.t;draw()}else if(d.n!==undefined){n=+d.n;streak=0;draw()}
