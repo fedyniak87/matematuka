@@ -171,7 +171,8 @@ const OPS={
  add:{sign:'+',name:'Додавання',f:(a,b)=>a+b,key:'a'},
  sub:{sign:'−',name:'Віднімання',f:(a,b)=>a-b,key:'s'},
  mul:{sign:'×',name:'Множення',f:(a,b)=>a*b,key:''},
- div:{sign:'÷',name:'Ділення',f:(a,b)=>a/b,key:'q'}
+ // тимчасово сховано з меню; щоб повернути розділ, прибрати hidden:true
+ div:{sign:'÷',name:'Ділення',f:(a,b)=>a/b,key:'q',hidden:true}
 };
 const rnd=(lo,hi)=>lo+Math.floor(Math.random()*(hi-lo+1));
 const isAS=()=>op==='add'||op==='sub';
@@ -199,7 +200,7 @@ function pair(a,b){return op==='sub'?[a+b,b]:op==='div'?[a*b,a]:[a,b]}
 const chips=all=>`<div class="g chips" style="grid-template-columns:repeat(${all?6:5},1fr)">${(all?[0,...ten]:ten).map(i=>`<button data-n="${i}" aria-pressed="${i===n}">${i||'Усі'}</button>`).join('')}</div>`;
 function menu(){
  op=null;$('title').innerHTML='Математика<br>для Катрусі';$('menu').hidden=false;$('tabs').hidden=true;$('home').hidden=true;
- $('menu').innerHTML=Object.entries(OPS).map(([k,o])=>`<button data-op="${k}"><b>${o.sign}</b>${o.name}</button>`).join('');
+ $('menu').innerHTML=Object.entries(OPS).filter(([,o])=>!o.hidden).map(([k,o])=>`<button data-op="${k}"><b>${o.sign}</b>${o.name}</button>`).join('');
  $('view').innerHTML='';
 }
 function open_(k){op=k;tab=(k==='add'||k==='sub')?'play':'learn';n=2;streak=0;prev='';$('title').textContent=OPS[k].name;$('menu').hidden=true;$('tabs').hidden=false;$('home').hidden=false;draw()}
