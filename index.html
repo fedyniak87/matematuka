@@ -26,7 +26,8 @@ button[aria-pressed=true]{background:var(--ink);color:var(--card)}
 .menu button{display:flex;align-items:center;gap:20px;padding:18px 28px;font-size:26px;text-align:left}
 .menu b{width:40px;text-align:center;font-size:48px;line-height:1.1}
 #home{position:fixed;top:10px;left:10px;padding:8px 12px;font-size:16px}
-#snd{position:fixed;top:10px;right:10px;padding:8px 12px}
+#snd,#medal{position:fixed;top:10px;right:10px;width:42px;height:42px;padding:0;display:grid;place-items:center}
+#medal{right:58px}
 .hint{font-size:15px;margin:-4px 0 0;opacity:.75}
 .ans{display:grid;gap:12px;margin:12px 0}
 .ans input{font:inherit;font-size:68px;font-weight:800;line-height:1.1;text-align:center;width:100%;padding:4px;border:3px solid var(--ink);border-radius:12px;background:var(--card);color:#1f5fd0}
@@ -66,6 +67,22 @@ main>*{flex-shrink:0}
 #view{flex:1 1 0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none}
 #view>*{flex-shrink:0}
 @media (max-height:700px){main{padding:10px 16px}.menu~#view .list{line-height:1.55;font-size:22px;padding:8px}#tabs{margin:4px 0}h1{margin:8px 0}.q,.ans input{font-size:50px}#pad button{height:44px}}
+#home:not([hidden])+#title{padding-left:22px;font-size:22px}
+#ach{position:absolute;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+.turn #ach{padding:var(--pt) 0 var(--pb)}
+#ach .top{position:relative;width:100%;max-width:440px;margin:auto;padding:16px;text-align:center;flex:none}
+#ach h1{margin:0;line-height:30px;padding-left:70px}
+#achx{position:absolute;left:10px;top:10px;padding:8px 12px;font-size:16px}
+#achv{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:none;width:100%;max-width:440px;margin:0 auto;padding:4px 16px 16px;text-align:center;display:flex;flex-direction:column}
+#achv>*{flex-shrink:0}
+#achv>p{margin:0 0 12px}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini button{border:4px solid var(--c);border-radius:14px;background:#fffdf6;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.mini i{font-style:normal;font-size:44px;line-height:1.2}
+.mini b{color:var(--c);font-size:17px;line-height:1.2;margin:auto 0}
+.mini small{font-size:13px}
+.none{margin:auto 0!important;font-size:20px}
+.none i{display:block;font-style:normal;font-size:72px}
 .award{margin:auto 0;padding:7px;border-radius:16px;background:var(--c);animation:pop .45s ease-out}
 .award .in{background:#fffdf6;border-radius:10px;padding:16px 14px;border:4px double var(--c)}
 .award.f1 .in{border:4px dotted var(--c)}
@@ -99,9 +116,11 @@ main>*{flex-shrink:0}
 <nav id="tabs" class="g" style="grid-template-columns:1fr 1fr" hidden>
 <button data-t="learn">Вивчати</button><button data-t="play">Тренування</button>
 </nav>
+<button id="medal" aria-label="Досягнення">🏅</button>
 <button id="snd" aria-label="Звук"></button>
 <div id="view"></div>
 </main>
+<section id="ach" aria-label="Досягнення" hidden><div class="top"><button id="achx">← Назад</button><h1>Досягнення</h1></div><div id="achv"></div></section>
 <script>
 const TOTAL=20;let round=[];
 let tab='learn',op=null,lvl='easy',n=2,streak=0,prev='',s={},sound=true,ac;
@@ -233,9 +252,31 @@ function award(){
  if(!bag.length){bag=AWARDS.map((_,i)=>i).sort(()=>Math.random()-.5);if(bag[bag.length-1]===st.last)bag.reverse()}
  const i=bag.pop(),c=((st.c??rnd(0,5))+rnd(1,5))%6,b=((st.b??rnd(0,3))+rnd(1,3))%4;
  try{localStorage.setItem('mtaward',JSON.stringify({bag,last:i,c,b}))}catch(e){}
- const [pic,name,text]=AWARDS[i],date=new Date().toLocaleDateString('uk-UA',{day:'numeric',month:'long',year:'numeric'});
- return `<section class="award f${b}" style="--c:${INKS[c]}"><div class="in"><p class="pic" aria-hidden="true">${pic}</p><p class="kind">Грамота для Катрусі</p><h2>${name}</h2><p>${text}</p><p class="sum">${OPS[op].name}: ${round.length} з ${TOTAL}</p><p class="date">${date}</p></div></section>`;
+ const a={i,c,b,op,d:Date.now()};wins.push(a);keep();
+ return card(a);
 }
+// зібрані грамоти
+let wins;
+try{wins=JSON.parse(localStorage.getItem('mtwins'))}catch(e){}
+if(!Array.isArray(wins)){
+ // грамоти, отримані до появи цієї сторінки: відомо лише які, без дати й розділу
+ wins=[];
+ try{const st=JSON.parse(localStorage.getItem('mtaward'));if(st&&st.bag){wins=AWARDS.map((_,i)=>i).filter(i=>!st.bag.includes(i)&&i!==st.last).concat(st.last).map(i=>({i,c:i%6,b:i%4}));keep()}}catch(e){}
+}
+wins=wins.filter(a=>a&&AWARDS[a.i]);
+function keep(){try{localStorage.setItem('mtwins',JSON.stringify(wins))}catch(e){}}
+const day=(d,month)=>new Date(d).toLocaleDateString('uk-UA',{day:'numeric',month,year:'numeric'});
+function card(a){const [pic,name,text]=AWARDS[a.i];
+ return `<section class="award f${a.b}" style="--c:${INKS[a.c]}"><div class="in"><p class="pic" aria-hidden="true">${pic}</p><p class="kind">Грамота для Катрусі</p><h2>${name}</h2><p>${text}</p><p class="sum">${a.op?OPS[a.op].name+': ':''}${TOTAL} з ${TOTAL}</p>${a.d?`<p class="date">${day(a.d,'long')}</p>`:''}</div></section>`}
+let achTop=0;
+function achList(){
+ const k=wins.length,w=k%10===1&&k%100!==11?'грамота':k%10>=2&&k%10<=4&&(k%100<12||k%100>14)?'грамоти':'грамот';
+ $('achv').dataset.one='';
+ $('achv').innerHTML=k?`<p>${k} ${w}</p><div class="mini">${wins.map((a,x)=>`<button data-w="${x}" style="--c:${INKS[a.c]}"><i aria-hidden="true">${AWARDS[a.i][0]}</i><b>${AWARDS[a.i][1]}</b>${a.op?`<small>${OPS[a.op].name}</small>`:''}${a.d?`<small>${day(a.d,'numeric')}</small>`:''}</button>`).reverse().join('')}</div>`
+  :`<p class="none"><i aria-hidden="true">🏅</i>Тут будуть твої грамоти.<br>Розв’яжи ${TOTAL} прикладів без помилок і отримай першу!</p>`;
+ $('achv').scrollTop=achTop;
+}
+function achOpen(on){$('ach').hidden=!on;document.querySelector('main').inert=on;if(on){achTop=0;achList()}}
 function result(){
  const good=round.filter(z=>z.ok).length,bad=round.filter(z=>!z.ok);
  if(good===TOTAL){$('view').innerHTML=award()+`<button id="next" data-again="1">Ще раз</button>`;$('view').scrollTop=0;play('win');return}
@@ -252,7 +293,7 @@ function askAS(){
 }
 // на комп'ютері можна друкувати і зі звичайної клавіатури
 document.addEventListener('keydown',e=>{
- const inp=$('inp');if(!inp||inp.disabled)return;
+ const inp=$('inp');if(!inp||inp.disabled||!$('ach').hidden)return;
  const k=/^[0-9]$/.test(e.key)?e.key:e.key==='Backspace'?'⌫':null;
  if(k!==null){e.preventDefault();document.querySelector(`[data-k="${k}"]`).click()}
  else if(e.key==='Enter'){e.preventDefault();$('chk').click()}
@@ -263,6 +304,9 @@ document.onclick=e=>{
  const t=e.target.closest('button');if(!t)return;
  if(t.id==='snd'){sound=!sound;try{localStorage.setItem('mtsound',sound?'on':'off')}catch(err){}if(!sound&&player)player.pause();sndBtn();play('ok');return}
  if(t.id==='home'){menu();return}
+ if(t.id==='medal'){achOpen(true);return}
+ if(t.id==='achx'){if($('achv').dataset.one)achList();else achOpen(false);return}
+ if(t.dataset.w!==undefined){achTop=$('achv').scrollTop;$('achv').innerHTML=card(wins[+t.dataset.w]);$('achv').dataset.one='1';$('achv').scrollTop=0;return}
  const d=t.dataset;
  if(d.again){round=[];ask()}else if(d.l){lvl=d.l;round=[];prev='';ask()}else if(d.op){open_(d.op)}else if(d.t){tab=d.t;draw()}else if(d.n!==undefined){n=+d.n;streak=0;draw()}
 };
@@ -276,7 +320,7 @@ function upright(){
 upright();addEventListener('resize',upright);addEventListener('orientationchange',upright);
 // палець не тягне екран: рух дозволено лише там, де справді є що прокручувати
 document.addEventListener('touchmove',e=>{
- const v=$('view');
+ const v=$('ach').hidden?$('view'):$('achv');
  if(!(v.contains(e.target)&&v.scrollHeight>v.clientHeight+1)&&e.cancelable)e.preventDefault();
 },{passive:false});
 menu();
