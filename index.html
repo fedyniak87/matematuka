@@ -97,6 +97,13 @@ main>*{flex-shrink:0}
 .award h2{font-size:31px;line-height:1.15;color:var(--c);margin:4px 0 10px;text-wrap:balance}
 .award .sum{display:inline-block;margin:14px 0 8px;padding:6px 16px;border-radius:99px;background:var(--c);color:#fff;font-weight:700}
 .award .date{font-size:15px}
+/* перегляд грамот: гортання свайпом вліво і вправо */
+#achv.one{padding:0;overflow:hidden}
+.swipe{flex:1 1 0;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:none;scrollbar-width:none;outline:none}
+.swipe::-webkit-scrollbar{display:none}
+.swipe>div{flex:0 0 100%;min-width:0;display:flex;flex-direction:column;padding:4px 16px 16px;overflow-x:hidden;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always}
+.swipe .award{flex-shrink:0}
+#achv>#pos{margin:0;padding:4px 0 14px;font-weight:700}
 @keyframes pop{from{transform:scale(.8);opacity:0}}
 @media(prefers-reduced-motion:reduce){.award{animation:none}}
 @media (max-height:700px){.award .pic{font-size:56px}.award h2{font-size:27px}.award .in{padding:10px}}
@@ -275,10 +282,18 @@ function card(a){const [pic,name,text]=AWARDS[a.i];
 let achTop=0;
 function achList(){
  const k=wins.length,w=k%10===1&&k%100!==11?'грамота':k%10>=2&&k%10<=4&&(k%100<12||k%100>14)?'грамоти':'грамот';
- $('achv').dataset.one='';
+ $('achv').dataset.one='';$('achv').classList.remove('one');
  $('achv').innerHTML=k?`<p>${k} ${w}</p><div class="mini">${wins.map((a,x)=>`<button data-w="${x}" style="--c:${INKS[a.c]}"><i aria-hidden="true">${AWARDS[a.i][0]}</i><b>${AWARDS[a.i][1]}</b>${a.op?`<small>${part(a)}</small>`:''}${a.d?`<small>${day(a.d,'numeric')}</small>`:''}</button>`).reverse().join('')}</div>`
   :`<p class="none">${$('star').outerHTML.replace(' id="star"','')}<br>Тут будуть твої грамоти.<br>Розв’яжи ${TOTAL} прикладів без помилок і отримай першу!</p>`;
  $('achv').scrollTop=achTop;
+}
+// одна грамота на екран; сусідні гортаються пальцем у тому ж порядку, що й у списку
+function achShow(w){
+ const v=$('achv'),k=wins.length;
+ v.innerHTML=`<div class="swipe" tabindex="0">${wins.map(a=>`<div>${card(a)}</div>`).reverse().join('')}</div>${k>1?'<p id="pos"></p>':''}`;
+ v.dataset.one='1';v.classList.add('one');v.scrollTop=0;
+ const sw=v.firstChild,pos=()=>{if(k>1)$('pos').textContent=`${Math.min(k,Math.round(sw.scrollLeft/sw.clientWidth)+1)} з ${k}`};
+ sw.scrollLeft=(k-1-w)*sw.clientWidth;sw.onscroll=pos;pos();
 }
 function achOpen(on){$('ach').hidden=!on;document.querySelector('main').inert=on;if(on){achTop=0;achList()}}
 function result(){
@@ -310,7 +325,7 @@ document.onclick=e=>{
  if(t.id==='home'){menu();return}
  if(t.id==='medal'){achOpen(true);return}
  if(t.id==='achx'){if($('achv').dataset.one)achList();else achOpen(false);return}
- if(t.dataset.w!==undefined){achTop=$('achv').scrollTop;$('achv').innerHTML=card(wins[+t.dataset.w]);$('achv').dataset.one='1';$('achv').scrollTop=0;return}
+ if(t.dataset.w!==undefined){achTop=$('achv').scrollTop;achShow(+t.dataset.w);return}
  const d=t.dataset;
  if(d.again){round=[];ask()}else if(d.l){lvl=d.l;round=[];prev='';ask()}else if(d.op){open_(d.op)}else if(d.t){tab=d.t;draw()}else if(d.n!==undefined){n=+d.n;streak=0;draw()}
 };
@@ -324,6 +339,7 @@ function upright(){
 upright();addEventListener('resize',upright);addEventListener('orientationchange',upright);
 // палець не тягне екран: рух дозволено лише там, де справді є що прокручувати
 document.addEventListener('touchmove',e=>{
+ const sw=e.target.closest&&e.target.closest('.swipe');if(sw&&sw.scrollWidth>sw.clientWidth+1)return;
  const v=$('ach').hidden?$('view'):$('achv');
  if(!(v.contains(e.target)&&v.scrollHeight>v.clientHeight+1)&&e.cancelable)e.preventDefault();
 },{passive:false});
