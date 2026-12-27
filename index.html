@@ -96,7 +96,7 @@ main>*{flex-shrink:0}
 .award .pic{font-size:76px;line-height:1.15}
 .award .kind{font-size:17px;margin-top:4px}
 .award h2{font-size:31px;line-height:1.15;color:var(--c);margin:4px 0 10px;text-wrap:balance}
-.award .sum{display:inline-block;margin:14px 0 8px;padding:6px 16px;border-radius:99px;background:var(--c);color:#fff;font-weight:700}
+.award .sum{display:inline-block;margin:14px 0 8px;padding:8px 22px;border-radius:18px;line-height:1.35;background:var(--c);color:#fff;font-weight:700}
 .award .date{font-size:15px}
 /* перегляд грамот: гортання свайпом вліво і вправо */
 #achv.one{padding:0;overflow:hidden}
@@ -279,7 +279,7 @@ const day=(d,month)=>new Date(d).toLocaleDateString('uk-UA',{day:'numeric',month
 // для множення й ділення вказуємо число: «Ділення на 7» або «Ділення, усі числа»
 const part=a=>OPS[a.op].name+(a.n===undefined?'':a.n?' на '+a.n:', усі числа');
 function card(a){const [pic,name,text]=AWARDS[a.i];
- return `<section class="award f${a.b}" style="--c:${INKS[a.c]}"><div class="in"><p class="pic" aria-hidden="true">${pic}</p><p class="kind">Грамота для Катрусі</p><h2>${name}</h2><p>${text}</p><p class="sum">${a.op?part(a)+': ':''}${TOTAL} з ${TOTAL}</p>${a.d?`<p class="date">${day(a.d,'long')}</p>`:''}</div></section>`}
+ return `<section class="award f${a.b}" style="--c:${INKS[a.c]}"><div class="in"><p class="pic" aria-hidden="true">${pic}</p><p class="kind">Грамота для Катрусі</p><h2>${name}</h2><p>${text}</p><p class="sum">${a.op?part(a)+'<br>':''}Вірно ${TOTAL} з ${TOTAL}</p>${a.d?`<p class="date">${day(a.d,'long')}</p>`:''}</div></section>`}
 let achTop=0;
 function achList(){
  const k=wins.length,w=k%10===1&&k%100!==11?'грамота':k%10>=2&&k%10<=4&&(k%100<12||k%100>14)?'грамоти':'грамот';
