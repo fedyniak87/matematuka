@@ -54,6 +54,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - env(safe-area-in
 .list small{font-size:15px;opacity:.75}
 .q{color:#1f5fd0;line-height:1.1;font-size:68px;font-weight:800;margin:12px 0 0}
 #msg{margin:6px 0}
+#msg.fix{font-size:28px;font-weight:700;line-height:1.2}
 .list{background:var(--card);border-radius:12px;padding:12px;line-height:1.9;font-size:24px}
 .good{background:var(--ok)!important;color:var(--card)!important}
 .bad{background:var(--red)!important;color:var(--card)!important}
@@ -161,7 +162,7 @@ function form(head,x,y,r,done){
   round.push({q:`${x} ${o.sign} ${y}`,given:+inp.value,r,ok});
   done(ok);
   play(ok);
-  $('msg').textContent=ok?'Правильно! ⭐':`${x} ${o.sign} ${y} = ${r}. Запам’ятай і тисни далі.`;
+  $('msg').textContent=ok?'Правильно! ⭐':`${x} ${o.sign} ${y} = ${r}`;$('msg').classList.toggle('fix',!ok);
   const nx=document.createElement('button');nx.id='next';const last=round.length===TOTAL;nx.textContent=last?'Результат →':'Далі →';nx.onclick=last?result:ask;
   document.querySelector('.padbox').appendChild(nx);nx.focus({preventScroll:true});
  };
