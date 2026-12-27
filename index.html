@@ -28,6 +28,8 @@ button[aria-pressed=true]{background:var(--ink);color:var(--card)}
 #home{position:fixed;top:10px;left:10px;padding:8px 12px;font-size:16px}
 #snd,#medal{position:fixed;top:10px;right:10px;width:42px;height:42px;padding:0;display:grid;place-items:center}
 #medal{right:58px}
+#medal svg{width:32px;height:32px;display:block}
+.none svg{width:110px;height:110px}
 .hint{font-size:15px;margin:-4px 0 0;opacity:.75}
 .ans{display:grid;gap:12px;margin:12px 0}
 .ans input{font:inherit;font-size:68px;font-weight:800;line-height:1.1;text-align:center;width:100%;padding:4px;border:3px solid var(--ink);border-radius:12px;background:var(--card);color:#1f5fd0}
@@ -116,7 +118,7 @@ main>*{flex-shrink:0}
 <nav id="tabs" class="g" style="grid-template-columns:1fr 1fr" hidden>
 <button data-t="learn">Вивчати</button><button data-t="play">Тренування</button>
 </nav>
-<button id="medal" aria-label="Досягнення">🏅</button>
+<button id="medal" aria-label="Досягнення"><svg id="star" viewBox="6 6 36 36" aria-hidden="true"><path transform="translate(24,25) scale(1.7)" d="M0 -10L2.47 -3.4L9.51 -3.09L4 1.3L5.88 8.09L0 4.2L-5.88 8.09L-4 1.3L-9.51 -3.09L-2.47 -3.4Z" fill="#ffc531" stroke="#c98a00" stroke-width="1.3" stroke-linejoin="round"/><g fill="#3a3a4a"><circle cx="20" cy="23" r="1.7"/><circle cx="28" cy="23" r="1.7"/></g><path d="M20 27Q24 31 28 27" fill="none" stroke="#3a3a4a" stroke-width="2" stroke-linecap="round"/></svg></button>
 <button id="snd" aria-label="Звук"></button>
 <div id="view"></div>
 </main>
@@ -275,7 +277,7 @@ function achList(){
  const k=wins.length,w=k%10===1&&k%100!==11?'грамота':k%10>=2&&k%10<=4&&(k%100<12||k%100>14)?'грамоти':'грамот';
  $('achv').dataset.one='';
  $('achv').innerHTML=k?`<p>${k} ${w}</p><div class="mini">${wins.map((a,x)=>`<button data-w="${x}" style="--c:${INKS[a.c]}"><i aria-hidden="true">${AWARDS[a.i][0]}</i><b>${AWARDS[a.i][1]}</b>${a.op?`<small>${part(a)}</small>`:''}${a.d?`<small>${day(a.d,'numeric')}</small>`:''}</button>`).reverse().join('')}</div>`
-  :`<p class="none"><i aria-hidden="true">🏅</i>Тут будуть твої грамоти.<br>Розв’яжи ${TOTAL} прикладів без помилок і отримай першу!</p>`;
+  :`<p class="none">${$('star').outerHTML.replace(' id="star"','')}<br>Тут будуть твої грамоти.<br>Розв’яжи ${TOTAL} прикладів без помилок і отримай першу!</p>`;
  $('achv').scrollTop=achTop;
 }
 function achOpen(on){$('ach').hidden=!on;document.querySelector('main').inert=on;if(on){achTop=0;achList()}}
