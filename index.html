@@ -57,9 +57,17 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - env(safe-area-in
 .list{background:var(--card);border-radius:12px;padding:12px;line-height:1.9;font-size:24px}
 .good{background:var(--ok)!important;color:var(--card)!important}
 .bad{background:var(--red)!important;color:var(--card)!important}
+/* екран нерухомий: сторінка не тягнеться й не пружинить; прокручується лише #view, коли вміст не вміщується */
+:root{height:100%;padding:0;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+main{height:100%;min-height:0}
+main>*{flex-shrink:0}
+#view{flex:1 1 0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none}
+#view>*{flex-shrink:0}
+@media (max-height:700px){main{padding:10px 16px}.menu~#view .list{line-height:1.55;font-size:22px;padding:8px}#tabs{margin:4px 0}h1{margin:8px 0}.q,.ans input{font-size:50px}#pad button{height:44px}}
 /* тільки вертикально: iPhone не дає вебдодатку заборонити поворот, тож повертаємо вміст назад */
 .turn{overflow:hidden;padding:0}
-.turn body{position:fixed;top:50%;left:50%;width:100vh;width:100dvh;height:100vw;overflow-y:auto;padding:var(--pt) 0 var(--pb)}
+.turn body{position:fixed;top:50%;left:50%;width:100vh;width:100dvh;height:100vw;padding:var(--pt) 0 var(--pb)}
 .turn main{min-height:100%}
 .turn.ccw{--pt:env(safe-area-inset-left,0px);--pb:env(safe-area-inset-right,0px)}
 .turn.cw{--pt:env(safe-area-inset-right,0px);--pb:env(safe-area-inset-left,0px)}
@@ -129,7 +137,7 @@ function menu(){
 }
 function open_(k){op=k;tab=(k==='add'||k==='sub')?'play':'learn';n=2;streak=0;prev='';$('title').textContent=OPS[k].name;$('menu').hidden=true;$('tabs').hidden=false;$('home').hidden=false;draw()}
 function draw(){
- round=[];
+ round=[];$('view').scrollTop=0;
  document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
  const v=$('view'),o=OPS[op];
  $('tabs').hidden=isAS();
@@ -171,7 +179,7 @@ function result(){
  $('view').innerHTML=`<h2>Результат</h2><div class="score"><p class="good"><b>${good}</b>правильних</p><p class="bad"><b>${bad.length}</b>неправильних</p></div>`
  +(bad.length?`<p>Ось де були помилки:</p><div class="list">${bad.map(z=>`${z.q} = <b>${z.r}</b> <small>(твоя відповідь: ${z.given})</small>`).join('<br>')}</div>`:`<p>Усе правильно! 🎉</p>`)
  +`<button id="next" data-again="1">Ще раз</button>`;
- scrollTo(0,0);document.body.scrollTop=0;
+ $('view').scrollTop=0;
 }
 function lvlChips(){return `<div class="g" style="grid-template-columns:1fr 1fr"><button data-l="easy" aria-pressed="${lvl==='easy'}">Легші</button><button data-l="hard" aria-pressed="${lvl==='hard'}">Складніші</button></div><p class="hint">${lvl==='easy'?(op==='add'?'Без переходу через десяток':'Без позичання десятка'):(op==='add'?'З переходом через десяток':'З позичанням десятка')}</p>`}
 function askAS(){
@@ -203,6 +211,11 @@ function upright(){
  c.toggle('turn',side.matches);c.toggle('cw',side.matches&&cw);c.toggle('ccw',side.matches&&!cw);
 }
 upright();addEventListener('resize',upright);addEventListener('orientationchange',upright);
+// палець не тягне екран: рух дозволено лише там, де справді є що прокручувати
+document.addEventListener('touchmove',e=>{
+ const v=$('view');
+ if(!(v.contains(e.target)&&v.scrollHeight>v.clientHeight+1)&&e.cancelable)e.preventDefault();
+},{passive:false});
 menu();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
